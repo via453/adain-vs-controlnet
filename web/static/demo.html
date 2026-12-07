@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>交互演示 · 上传图片对比两条路线</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#171a21; --card2:#1d212a; --line:#272d3a;
+    --tx:#e7eaf0; --muted:#98a2b3; --dim:#6b7688;
+    --a:#f0a868; --b:#6fd3b6; --acc:#7aa2f7; --warn:#f2b8b5;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);
+    font:15px/1.65 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  a{color:var(--acc);text-decoration:none}
+  nav{position:sticky;top:0;z-index:20;background:rgba(15,17,21,.88);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  nav .inner{max-width:1240px;margin:0 auto;padding:12px 24px;display:flex;gap:22px;align-items:center}
+  nav .brand{font-weight:650}
+  nav a{color:var(--muted);font-size:14px}
+  nav a.on{color:var(--tx)}
+  nav .sp{flex:1}
+  nav .go{background:#222835;color:var(--muted);padding:7px 14px;border-radius:8px;font-size:13.5px}
+
+  .wrap{max-width:1240px;margin:0 auto;padding:26px 24px 70px;
+    display:grid;grid-template-columns:330px 1fr;gap:22px;align-items:start}
+  @media(max-width:1000px){.wrap{grid-template-columns:1fr}}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .panel h3{margin:0 0 4px;font-size:15px;font-weight:640}
+  .panel .hint{color:var(--dim);font-size:12.5px;margin:0 0 14px}
+
+  .drop{border:1.5px dashed #333c4d;border-radius:12px;padding:26px 14px;text-align:center;
+    cursor:pointer;transition:.15s;background:#12151b}
+  .drop:hover,.drop.over{border-color:var(--acc);background:#151a24}
+  .drop .ic{font-size:26px;opacity:.65}
+  .drop .t{font-size:13.5px;color:var(--muted);margin-top:6px}
+  .drop .s{font-size:12px;color:var(--dim);margin-top:2px}
+  .prev{margin-top:12px;display:none}
+  .prev img{width:100%;border-radius:10px;border:1px solid var(--line);display:block}
+  .prev .fn{font-size:12px;color:var(--dim);margin-top:6px;word-break:break-all}
+
+  label.lb{display:block;font-size:12.5px;color:var(--muted);margin:16px 0 7px;font-weight:600;letter-spacing:.03em}
+  .styles{display:grid;gap:8px}
+  .st{display:flex;gap:10px;align-items:center;padding:8px;border:1px solid var(--line);
+    border-radius:10px;cursor:pointer;transition:.15s}
+  .st:hover{border-color:#3b4557}
+  .st.on{border-color:var(--acc);background:#161c27}
+  .st img{width:46px;height:46px;object-fit:cover;border-radius:7px;flex:none}
+  .st .nm{font-size:13px;line-height:1.35}
+  .st .ds{font-size:11.5px;color:var(--dim);line-height:1.4;margin-top:1px}
+
+  input[type=range]{width:100%;accent-color:var(--acc)}
+  .rowv{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-top:4px}
+  .val{color:var(--tx);font-variant-numeric:tabular-nums;font-weight:600}
+
+  .chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin:9px 0;cursor:pointer}
+  .chk input{accent-color:var(--acc);width:15px;height:15px}
+  input[type=text]{width:100%;background:#12151b;border:1px solid var(--line);border-radius:9px;
+    color:var(--tx);padding:9px 11px;font-size:13px;font-family:inherit}
+  input[type=text]:focus{outline:none;border-color:var(--acc)}
+
+  button.run{width:100%;margin-top:18px;background:var(--acc);color:#0b1020;border:0;
+    padding:12px;border-radius:10px;font-size:14.5px;font-weight:660;cursor:pointer;font-family:inherit}
+  button.run:disabled{opacity:.55;cursor:not-allowed}
+  .msg{margin-top:10px;font-size:12.5px;color:var(--dim);min-height:18px}
+  .msg.err{color:var(--warn)}
+
+  .res{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:820px){.res{grid-template-columns:1fr}}
+  .ph{background:var(--card);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+  .ph .hd{padding:10px 13px;font-size:13px;font-weight:620;display:flex;align-items:center;gap:8px;
+    border-bottom:1px solid var(--line)}
+  .ph .hd .dot{width:7px;height:7px;border-radius:50%;flex:none}
+  .ph .hd .tagx{margin-left:auto;font-size:11px;color:var(--dim);font-weight:400}
+  .ph .bd{aspect-ratio:1;background:#0a0c10;display:flex;align-items:center;justify-content:center;
+    color:var(--dim);font-size:12.5px}
+  .ph .bd img{width:100%;height:100%;object-fit:cover;display:block}
+
+  .metrics{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:6px 18px 14px}
+  .metrics h4{margin:12px 0 2px;font-size:14px}
+  .metrics .sub{color:var(--dim);font-size:12.5px;margin:0 0 8px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--muted);font-size:12px;font-weight:600}
+  td.n{font-variant-numeric:tabular-nums;text-align:right;padding-right:14px}
+  tr:last-child td{border-bottom:none}
+  .best{color:var(--b);font-weight:640}
+  .base{color:var(--dim)}
+  .empty{padding:80px 20px;text-align:center;color:var(--dim);font-size:13.5px;
+    border:1px dashed var(--line);border-radius:13px}
+  .spin{width:15px;height:15px;border:2px solid #2a3242;border-top-color:var(--acc);
+    border-radius:50%;animation:sp .7s linear infinite;display:inline-block;vertical-align:-2px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .warnbox{margin-top:12px;font-size:12.5px;color:var(--warn);background:#221a1c;
+    border:1px solid #3d2a2d;border-radius:9px;padding:10px 12px;display:none}
+</style>
+</head>
+<body>
+
+<nav><div class="inner">
+  <span class="brand">风格迁移 · A/B 对照</span>
+  <a href="/">报告</a>
+  <a class="on" href="/demo.html">交互演示</a>
+  <span class="sp"></span>
+  <a class="go" href="/">← 回报告</a>
+</div></nav>
+
+<div class="wrap">
+
+  <!-- 左：控制面板 -->
+  <div class="panel">
+    <h3>① 上传一张照片</h3>
+    <p class="hint">支持 jpg / png，会缩放到 512×512</p>
+    <div class="drop" id="drop">
+      <div class="ic">＋</div>
+      <div class="t">点击选择，或把图片拖到这里</div>
+      <div class="s">建议：主体清楚的照片，人像与静物效果最好</div>
+    </div>
+    <input type="file" id="file" accept="image/*" hidden>
+    <div class="prev" id="prev">
+      <img id="prevImg" alt="">
+      <div class="fn" id="prevName"></div>
+    </div>
+
+    <label class="lb">② 选择参考风格</label>
+    <div class="styles" id="styles"></div>
+
+    <label class="lb">③ 风格强度 alpha（仅 A 组）</label>
+    <input type="range" id="alpha" min="0.2" max="1" step="0.05" value="0.5">
+    <div class="rowv"><span>0.2 接近原图</span><span class="val" id="alphaV">0.50</span><span>1.0 全强度</span></div>
+
+    <label class="lb">④ A 组版本与后处理</label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <select id="aVariant" style="background:#12151b;border:1px solid var(--line);border-radius:9px;
+        color:var(--tx);padding:9px 10px;font-size:12.5px;font-family:inherit">
+        <option value="os500full">A2-full（从头 40k + w=500）★推荐</option>
+        <option value="orig">原版（40k，无约束）</option>
+        <option value="os500">A2 续训 22k（w=500）</option>
+      </select>
+      <select id="postMode" style="background:#12151b;border:1px solid var(--line);border-radius:9px;
+        color:var(--tx);padding:9px 10px;font-size:12.5px;font-family:inherit">
+        <option value="stretch">分位拉伸（推荐）</option>
+        <option value="clamp">硬截断（旧）</option>
+      </select>
+    </div>
+    <p class="hint" style="margin-top:7px">
+      原版 + 硬截断 = 有白斑的旧效果；A2 + 硬截断 = 权重修好了；分位拉伸则与权重无关地抹掉平顶。
+    </p>
+
+    <label class="lb">⑤ B 组选项</label>
+    <label class="chk"><input type="checkbox" id="useSd" checked> 跑 B 组</label>
+    <select id="bMethod" style="width:100%;background:#12151b;border:1px solid var(--line);border-radius:9px;
+      color:var(--tx);padding:8px 10px;font-size:12.5px;font-family:inherit;margin:2px 0 6px">
+      <option value="controlnet">ControlNet canny（约 4 秒，内容易被改写）</option>
+      <option value="img2img">img2img 0.45（约 15 秒，内容更稳）</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="useLora"> 加载 a6 LoRA（风格更强，但更"过"）</label>
+    <input type="text" id="caption" placeholder="内容描述（可选）：a cat on a red sofa">
+    <p class="hint" style="margin-top:7px">
+      B 组的内容只能靠文字进入模型。不填可能结构崩坏——这正是报告里"caption 很重要"的那一点。
+    </p>
+
+    <button class="run" id="run" disabled>开始生成</button>
+    <div class="msg" id="msg">先选一张图</div>
+    <div class="warnbox" id="warnbox"></div>
+  </div>
+
+  <!-- 右：结果 -->
+  <div>
+    <div class="res">
+      <div class="ph"><div class="hd"><span class="dot" style="background:#5b6678"></span>原图</div>
+        <div class="bd" id="bd0">—</div></div>
+      <div class="ph"><div class="hd"><span class="dot" style="background:var(--a)"></span>A 组 · AdaIN
+        <span class="tagx" id="tagA"></span></div><div class="bd" id="bd1">—</div></div>
+      <div class="ph"><div class="hd"><span class="dot" style="background:var(--b)"></span>B 组 · SD+ControlNet
+        <span class="tagx" id="tagB"></span></div><div class="bd" id="bd2">—</div></div>
+    </div>
+
+    <div class="metrics" id="metrics" style="display:none">
+      <h4>指标（同一张图、同一参考风格）</h4>
+      <p class="sub">IoU 与梯度相关越大越好；Gram 相对误差越小越好；能量比接近 1 表示纹理量级正常</p>
+      <table>
+        <thead><tr><th style="width:34%">指标</th><th class="n" style="width:22%">A 组</th>
+          <th class="n" style="width:22%">B 组</th><th style="width:22%">怎么读</th></tr></thead>
+        <tbody id="mbody"></tbody>
+      </table>
+      <p class="sub" id="baselineNote" style="margin-top:12px"></p>
+    </div>
+
+    <div class="empty" id="empty">生成结果会出现在这里</div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const state = { file: null, style: 'ukiyoe' };
+
+// ---------- 风格卡片 ----------
+fetch('/api/styles').then(r => r.json()).then(list => {
+  const box = $('#styles');
+  box.innerHTML = list.map(s => `
+    <div class="st${s.id === state.style ? ' on' : ''}" data-id="${s.id}">
+      <img src="${s.thumb}" alt="">
+      <div><div class="nm">${s.name}</div><div class="ds">${s.note}</div></div>
+    </div>`).join('');
+  box.querySelectorAll('.st').forEach(el => el.onclick = () => {
+    state.style = el.dataset.id;
+    box.querySelectorAll('.st').forEach(x => x.classList.toggle('on', x === el));
+  });
+});
+
+// ---------- 上传 ----------
+const drop = $('#drop'), fileInput = $('#file');
+drop.onclick = () => fileInput.click();
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => {
+  e.preventDefault(); drop.classList.remove('over');
+  if (e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]);
+};
+fileInput.onchange = () => { if (fileInput.files[0]) setFile(fileInput.files[0]); };
+
+function setFile(f) {
+  if (!f.type.startsWith('image/')) { setMsg('请选择图片文件', true); return; }
+  state.file = f;
+  const url = URL.createObjectURL(f);
+  $('#prevImg').src = url;
+  $('#prevName').textContent = `${f.name} · ${(f.size / 1024).toFixed(0)} KB`;
+  $('#prev').style.display = 'block';
+  $('#run').disabled = false;
+  setMsg('就绪');
+  $('#bd0').innerHTML = `<img src="${url}" alt="">`;
+}
+
+$('#alpha').oninput = e => $('#alphaV').textContent = (+e.target.value).toFixed(2);
+
+function setMsg(t, err) {
+  const m = $('#msg'); m.textContent = t; m.className = 'msg' + (err ? ' err' : '');
+}
+
+// ---------- 运行 ----------
+$('#run').onclick = async () => {
+  if (!state.file) return;
+  const btn = $('#run');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> 生成中…（A 组 <1 秒，B 组约 4 秒）';
+  setMsg('正在推理，请稍候');
+  $('#warnbox').style.display = 'none';
+  $('#empty').style.display = 'none';
+
+  const fd = new FormData();
+  fd.append('image', state.file);
+  fd.append('style', state.style);
+  fd.append('alpha', $('#alpha').value);
+  fd.append('use_sd', $('#useSd').checked ? '1' : '0');
+  fd.append('use_lora', $('#useLora').checked ? '1' : '0');
+  fd.append('caption', $('#caption').value || '');
+  fd.append('a_variant', $('#aVariant').value);
+  fd.append('post', $('#postMode').value);
+  fd.append('b_method', $('#bMethod').value);
+
+  try {
+    const r = await fetch('/api/run', { method: 'POST', body: fd });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    render(d);
+    setMsg('完成');
+  } catch (e) {
+    setMsg('失败：' + e.message, true);
+    $('#warnbox').style.display = 'block';
+    $('#warnbox').textContent = '后端未返回结果。确认服务在运行（ada512 环境启动 server.py），且显卡可用。';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '重新生成';
+  }
+};
+
+function render(d) {
+  $('#bd0').innerHTML = `<img src="${d.orig}" alt="">`;
+  $('#bd1').innerHTML = d.a ? `<img src="${d.a}" alt="">` : '未生成';
+  $('#bd2').innerHTML = d.b ? `<img src="${d.b}" alt="">` : '未生成';
+  const av = { orig: '', os500: ' · A2', os500full: ' · A2-full' }[d.a_variant] || '';
+  $('#tagA').textContent = 'α ' + d.alpha.toFixed(2) + av + ' · ' + (d.post === 'stretch' ? '拉伸' : 'clamp');
+  $('#tagB').textContent = (d.b_method === 'img2img' ? 'img2img' : 'CN') + (d.used_lora ? ' + LoRA' : '');
+
+  const m = d.metrics, base = m.baseline;
+  if (!m.a) { $('#metrics').style.display = 'none'; }
+  else {
+    const row = (label, ka, kb, fmt, best, hint) => {
+      const va = m.a ? m.a[ka] : null, vb = m.b ? m.b[kb] : null;
+      const cls = v => (best === 'high' ? (v >= Math.max(va, vb) ? 'best' : '')
+                        : best === 'low'  ? (v <= Math.min(va, vb) ? 'best' : '') : '');
+      return `<tr><td>${label}</td>
+        <td class="n ${cls(va)}">${va === null ? '—' : fmt(va)}</td>
+        <td class="n ${cls(vb)}">${vb === null ? '—' : fmt(vb)}</td>
+        <td style="color:var(--dim);font-size:12px">${hint}</td></tr>`;
+    };
+    $('#mbody').innerHTML =
+      row('边缘 IoU ↑', 'iou', 'iou', v => v.toFixed(3), 'high', 'B 常更高，受边缘锐度影响') +
+      row('梯度相关 ↑', 'grad', 'grad', v => v.toFixed(3), 'high', '与对比度无关，较可靠') +
+      row('Gram 相对误差 ↓', 'gram', 'gram', v => v.toFixed(3), 'low', '偏袒 A（它的优化目标）') +
+      row('Gram 能量比', 'energy', 'energy', v => v.toFixed(2) + '×', '', '≈1 正常，>1.5 偏过冲');
+    $('#baselineNote').innerHTML =
+      `<b>参照系</b>：原图直接比参考图的 Gram 相对误差 = <b>${base.gram.toFixed(3)}</b>（能量比 ${base.energy.toFixed(2)}×）。
+       低于这个值才算"把风格往上拉了"；A 组 ${((1 - m.a.gram / base.gram) * 100).toFixed(1)}%
+       ${(1 - m.a.gram / base.gram) > 0 ? '的改善' : '的恶化'}
+       ${m.b ? '，B 组 ' + ((1 - m.b.gram / base.gram) * 100).toFixed(1) + '%' : ''}。`;
+    $('#metrics').style.display = 'block';
+  }
+
+  if (d.warnings && d.warnings.length) {
+    $('#warnbox').style.display = 'block';
+    $('#warnbox').textContent = d.warnings.join(' / ');
+  }
+}
+</script>
+</body>
+</html>

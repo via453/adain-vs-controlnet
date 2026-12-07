@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>盲评 · 三个版本哪个更准、更好看</title>
+<style>
+  :root{--bg:#0f1115;--card:#171a21;--line:#272d3a;--tx:#e7eaf0;--muted:#98a2b3;--dim:#6b7688;
+        --acc:#7aa2f7;--ok:#6fd3b6;--warn:#f2b8b5}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);
+    font:15px/1.6 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 22px 90px}
+  h1{font-size:23px;margin:6px 0 6px;font-weight:650}
+  .lead{color:var(--muted);font-size:14px;margin:0 0 18px}
+  .bar{position:sticky;top:0;z-index:10;background:rgba(15,17,21,.92);backdrop-filter:blur(8px);
+    padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:18px;
+    display:flex;gap:12px;align-items:center;font-size:13px}
+  .bar input{background:#12151b;border:1px solid var(--line);border-radius:8px;color:var(--tx);
+    padding:7px 10px;font-size:13px;width:150px;font-family:inherit}
+  .bar .sp{flex:1}
+  .btn{background:var(--acc);color:#0b1020;border:0;padding:8px 14px;border-radius:8px;
+    font-weight:620;font-size:13px;cursor:pointer;font-family:inherit}
+  .btn.ghost{background:#232a37;color:var(--tx)}
+
+  .grp{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+  .grp h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:600}
+  .row{display:grid;grid-template-columns:1.15fr 1fr 1fr 1fr;gap:10px;align-items:start}
+  @media(max-width:820px){.row{grid-template-columns:1fr 1fr}}
+  .ph{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0a0c10}
+  .ph img{width:100%;display:block;aspect-ratio:1;object-fit:cover}
+  .ph .cap{font-size:11.5px;padding:6px 8px;color:var(--dim);display:flex;justify-content:space-between}
+  .ph.orig .cap{color:var(--muted);font-weight:600}
+
+  .score{margin-top:9px;border-top:1px dashed var(--line);padding-top:8px}
+  .score .lb{font-size:11.5px;color:var(--dim);margin-bottom:4px}
+  .seg{display:flex;gap:4px}
+  .seg button{flex:1;background:#12151b;border:1px solid var(--line);color:var(--muted);
+    border-radius:6px;padding:5px 0;font-size:12.5px;cursor:pointer;font-family:inherit}
+  .seg button:hover{border-color:#3b4557}
+  .seg button.on{background:var(--acc);color:#0b1020;border-color:var(--acc);font-weight:640}
+  .pick{margin-top:12px;display:flex;gap:22px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+  .pick label{display:flex;gap:6px;align-items:center;cursor:pointer}
+  .pick input{accent-color:var(--acc)}
+  .done{color:var(--ok);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>三个版本，哪个更准、哪个更好看？</h1>
+  <p class="lead">
+    每组左边是<b>原图</b>，右边三个版本是同一张照片用三种不同方法生成的，<b>顺序已打乱、方法不告诉您</b>。<br>
+    请只看一眼直觉作答，不需要纠结。大约 6–8 分钟。分数含义：1 = 很差，3 = 一般，5 = 很好。
+  </p>
+
+  <div class="bar">
+    <span>评分者：</span><input id="rater" placeholder="填个名字或代号">
+    <span class="sp"></span>
+    <span id="prog" style="color:var(--dim)">进度 0 / 0</span>
+    <button class="btn ghost" id="export">导出结果 CSV</button>
+  </div>
+
+  <div id="groups"></div>
+</div>
+
+<script>
+const KEY = 'blind_v1';
+let DATA = [];              // manifest
+let S = JSON.parse(localStorage.getItem(KEY) || '{}');   // 评分状态
+
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+const getG = g => (S[g] = S[g] || { fid: {}, bea: {}, bestFid: '', bestBea: '' });
+
+fetch('/blind/manifest.json').then(r => r.json()).then(list => {
+  DATA = list;
+  render();
+  updateProg();
+});
+
+function render() {
+  const box = document.getElementById('groups');
+  box.innerHTML = DATA.map(g => {
+    const st = getG(g.group);
+    const cells = g.options.map((o, i) => `
+      <div class="ph">
+        <img src="/blind/${o.file}" loading="lazy" alt="">
+        <div class="cap"><span>版本 ${i + 1}</span><span>${o.id}</span></div>
+        <div class="score">
+          <div class="lb">内容还原度</div>
+          <div class="seg" data-kind="fid" data-g="${g.group}" data-o="${o.id}">
+            ${[1,2,3,4,5].map(n => `<button data-v="${n}" class="${st.fid[o.id]==n?'on':''}">${n}</button>`).join('')}
+          </div>
+          <div class="lb" style="margin-top:7px">画面好看度</div>
+          <div class="seg" data-kind="bea" data-g="${g.group}" data-o="${o.id}">
+            ${[1,2,3,4,5].map(n => `<button data-v="${n}" class="${st.bea[o.id]==n?'on':''}">${n}</button>`).join('')}
+          </div>
+        </div>
+      </div>`).join('');
+
+    const radios = (kind, label) => `
+      <label>${label}
+        <select data-kind="${kind}" data-g="${g.group}" style="background:#12151b;border:1px solid var(--line);
+          color:var(--tx);border-radius:6px;padding:3px 6px;font-size:12.5px;font-family:inherit">
+          <option value="">—</option>
+          ${g.options.map((o, i) => `<option value="${o.id}" ${st[kind]===o.id?'selected':''}>版本 ${i + 1}</option>`).join('')}
+        </select>
+      </label>`;
+
+    return `<div class="grp" id="${g.group}">
+      <h2>第 ${g.group.slice(1)} 组 <span class="done" data-done="${g.group}"></span></h2>
+      <div class="row">
+        <div class="ph orig"><img src="/blind/${g.orig}" loading="lazy" alt="">
+          <div class="cap"><span>原图（参照）</span><span>—</span></div></div>
+        ${cells}
+      </div>
+      <div class="pick">
+        ${radios('bestFid', '内容最像原图的是：')}
+        ${radios('bestBea', '最好看的是：')}
+      </div>
+    </div>`;
+  }).join('');
+
+  box.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+    const seg = b.closest('.seg'), g = seg.dataset.g, o = seg.dataset.o;
+    const kind = seg.dataset.kind, v = +b.dataset.v;
+    const st = getG(g);
+    st[kind][o] = (st[kind][o] === v) ? undefined : v;   // 再点一次取消
+    seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', +x.dataset.v === st[kind][o]));
+    save(); updateProg();
+  });
+
+  box.querySelectorAll('select').forEach(sel => sel.onchange = () => {
+    const st = getG(sel.dataset.g);
+    st[sel.dataset.kind] = sel.value;
+    save(); updateProg();
+  });
+}
+
+function groupDone(g) {
+  const st = getG(g.group);
+  const n = g.options.length;
+  const f = g.options.filter(o => st.fid[o.id]).length;
+  const b = g.options.filter(o => st.bea[o.id]).length;
+  return f === n && b === n && st.bestFid && st.bestBea;
+}
+
+function updateProg() {
+  let d = 0;
+  DATA.forEach(g => {
+    if (groupDone(g)) d++;
+    const el = document.querySelector(`[data-done="${g.group}"]`);
+    if (el) el.textContent = groupDone(g) ? '✓ 已完成' : '';
+  });
+  document.getElementById('prog').textContent = `进度 ${d} / ${DATA.length}`;
+}
+
+document.getElementById('export').onclick = () => {
+  const rater = (document.getElementById('rater').value || 'anon').trim();
+  const head = ['rater', 'group', 'opt1', 'opt2', 'opt3',
+                'fid1', 'fid2', 'fid3', 'bea1', 'bea2', 'bea3', 'best_fid', 'best_beauty'];
+  const rows = [head.join(',')];
+  DATA.forEach(g => {
+    const st = getG(g.group);
+    const ids = g.options.map(o => o.id);
+    const f = ids.map(i => st.fid[i] || '');
+    const b = ids.map(i => st.bea[i] || '');
+    rows.push([rater, g.group, ...ids, ...f, ...b, st.bestFid || '', st.bestBea || ''].join(','));
+  });
+  const blob = new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `blind_${rater}.csv`;
+  a.click();
+};
+</script>
+</body>
+</html>

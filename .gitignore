@@ -1,0 +1,77 @@
+# ---- 数据与素材（版权 + 体积）----
+# 风格参考图是第三方插画，不能公开分发
+风格集/
+风格候选/
+相册钟爱/
+新素材/
+# COCO 内容图：许可允许，但 5000 张太大
+数据/
+# 测试图只保留 ukiyoe demo 用到的那 8 张，其余不推
+测试图/*
+!测试图/0002.jpg
+!测试图/0003.jpg
+!测试图/0004.jpg
+!测试图/0006.jpg
+!测试图/0007.jpg
+!测试图/0008.jpg
+!测试图/0009.jpg
+!测试图/0010.jpg
+!测试图/_caption.tsv
+
+# ---- 训练产物 ----
+outputs/
+lora_data/
+lora_a6/
+lora_a6_content/
+runs/*
+# 只放行：曲线图（无版权问题）+ CC0 demo 图 + 交付权重
+!runs/progress/
+runs/progress/*
+!runs/progress/ukiyoe_demo.jpg
+!runs/progress/step_ablation.png
+!runs/final512_os500/
+runs/final512_os500/*
+!runs/final512_os500/last.pt
+
+# ---- 网站静态素材：只留 CC0 的浮世绘，其余是第三方插画 ----
+web/static/ref_a6.jpg
+web/static/ref_a5.jpg
+web/static/ref_comic.jpg
+web/static/ref_kb.jpg
+web/static/res_main.jpg
+web/static/res_comic.jpg
+web/static/res_ood.jpg
+web/static/res_i2i.jpg
+web/static/caption_exp.jpg
+web/static/lora_overfit.jpg
+
+# ---- 运行时垃圾 ----
+web/static/uploads/
+web/static/out/
+web/static/blind/
+web/logs/
+runs/web.log
+runs/*.log
+!runs/progress/
+
+# ---- 打包产物 ----
+*.zip
+结课材料_*.zip
+答辩PPT/答辩PPT_备用.pptx
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# ---- 编辑器 / 系统 ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- 工具目录 ----
+.workbuddy/

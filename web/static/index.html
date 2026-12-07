@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>图像风格迁移 · 两条工程路线的能力边界</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#171a21; --card2:#1d212a; --line:#272d3a;
+    --tx:#e7eaf0; --muted:#98a2b3; --dim:#6b7688;
+    --a:#f0a868; --b:#6fd3b6; --acc:#7aa2f7; --warn:#f2b8b5;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);
+    font:15px/1.7 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased}
+  a{color:var(--acc);text-decoration:none}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px 80px}
+  nav{position:sticky;top:0;z-index:20;background:rgba(15,17,21,.88);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  nav .inner{max-width:1080px;margin:0 auto;padding:12px 24px;display:flex;gap:22px;align-items:center}
+  nav .brand{font-weight:650;letter-spacing:.3px}
+  nav a{color:var(--muted);font-size:14px}
+  nav a.on{color:var(--tx)}
+  nav .sp{flex:1}
+  nav .go{background:var(--acc);color:#0b1020;padding:7px 14px;border-radius:8px;
+    font-weight:600;font-size:13.5px}
+
+  header{padding:64px 0 40px}
+  .kicker{color:var(--acc);font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+  h1{font-size:38px;line-height:1.25;margin:14px 0 18px;font-weight:660;letter-spacing:-.5px}
+  h1 em{font-style:normal;color:var(--a)}
+  .lede{color:var(--muted);font-size:16.5px;max-width:760px}
+  .lede b{color:var(--tx);font-weight:600}
+
+  h2{font-size:23px;margin:56px 0 8px;font-weight:640;letter-spacing:-.2px}
+  h2 .num{color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums;margin-right:10px}
+  .sub{color:var(--muted);margin:0 0 22px;font-size:14.5px}
+
+  .grid{display:grid;gap:14px}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:1fr 1fr}
+  @media(max-width:860px){.g4,.g3,.g2{grid-template-columns:1fr}}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px}
+  .card .big{font-size:30px;font-weight:680;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+  .card .lbl{color:var(--muted);font-size:13px;margin-top:2px}
+  .card .foot{color:var(--dim);font-size:12.5px;margin-top:10px;border-top:1px dashed var(--line);padding-top:9px}
+  .c-a .big{color:var(--a)} .c-b .big{color:var(--b)} .c-w .big{color:var(--warn)}
+
+  figure{margin:0}
+  figure img{width:100%;display:block;border-radius:12px;border:1px solid var(--line);background:#0a0c10}
+  figcaption{color:var(--dim);font-size:12.5px;margin-top:8px}
+
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+  th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:12.5px;letter-spacing:.04em}
+  td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  .pos{color:var(--b)} .neg{color:var(--warn)}
+  .tag{display:inline-block;font-size:11.5px;padding:2px 7px;border-radius:6px;
+    background:#222835;color:var(--muted);margin-left:6px}
+
+  .quote{border-left:3px solid var(--acc);padding:2px 0 2px 16px;color:var(--tx);
+    background:linear-gradient(90deg,rgba(122,162,247,.07),transparent);margin:20px 0;font-size:15.5px}
+  .quote b{color:#fff}
+  .note{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:15px 17px;
+    color:var(--muted);font-size:13.8px}
+  .note b{color:var(--tx)}
+  ul{padding-left:20px;color:var(--muted)} li{margin:6px 0}
+  li b{color:var(--tx)}
+  footer{margin-top:60px;padding-top:22px;border-top:1px solid var(--line);color:var(--dim);font-size:12.5px}
+</style>
+</head>
+<body>
+
+<nav><div class="inner">
+  <span class="brand">风格迁移 · A/B 对照</span>
+  <a class="on" href="/">报告</a>
+  <a href="/demo.html">交互演示</a>
+  <a href="/blind.html">盲评</a>
+  <span class="sp"></span>
+  <a class="go" href="/demo.html">上传图片试试 →</a>
+</div></nav>
+
+<div class="wrap">
+
+<header>
+  <div class="kicker">深度学习课程设计</div>
+  <h1>同一批测试图，<em>参考图</em>决定的是能不能用</h1>
+  <p class="lede">
+    两条工程路线：从零训练一个 <b>8.17 MB</b> 的 AdaIN 解码器，对比在 <b>SD1.5 + ControlNet</b>
+    上微调 <b>0.185%</b> 参数。结论不是"谁更强"，而是——
+    <b>四档参考图上 A 始终领先，但能不能用完全取决于参考图</b>；而现有三个指标，<b>都不能替人做判断</b>。
+  </p>
+</header>
+
+<div class="grid g4">
+  <div class="card"><div class="big">0.57 → 0.92</div><div class="lbl">A 在四档参考图上的领先幅度</div>
+    <div class="foot">四档全部显著，但幅度差 1.6 倍</div></div>
+  <div class="card c-a"><div class="big">40.5%</div><div class="lbl">A 组的 Gram 误差降幅</div>
+    <div class="foot">0.850（原图）→ 0.506</div></div>
+  <div class="card c-w"><div class="big">−5.5%</div><div class="lbl">B 组的降幅（负收益）</div>
+    <div class="foot">它的插画感不是靠贴合参考图实现的</div></div>
+  <div class="card c-b"><div class="big">2.975×</div><div class="lbl">LoRA 后的能量比</div>
+    <div class="foot">不是"不像"，是"过头"</div></div>
+</div>
+
+<h2><span class="num">01</span>参考图决定的是"能不能用"</h2>
+<p class="sub">同一对模型、同一批 10 张测试图、同一套脚本，只换参考图。A 在四档上全部显著领先，但可用性天差地别。</p>
+
+<div class="grid g2">
+  <div class="card">
+    <div style="font-size:13px;color:var(--muted);margin-bottom:6px">白线稿 image_006 · 留白 94.6%</div>
+    <div style="font-size:20px;font-weight:640;color:var(--warn)">一组都不能用</div>
+    <div style="font-family:ui-monospace,monospace;color:var(--muted);font-size:13px;margin-top:6px">
+      t = +2.23 · d = 0.71 · 结构 A 赢，但输出满幅平涂
+    </div>
+  </div>
+  <div class="card">
+    <div style="font-size:13px;color:var(--muted);margin-bottom:6px">扁平色块 a6 · 饱和 0.515</div>
+    <div style="font-size:20px;font-weight:640;color:var(--a)">两组都能交作业</div>
+    <div style="font-family:ui-monospace,monospace;color:var(--muted);font-size:13px;margin-top:6px">
+      t = +2.91 · d = 0.92 · A 胜 8/10 张
+    </div>
+  </div>
+</div>
+
+<div class="quote">
+  <b>排名从未变过（A 始终领先），变的是一件事：能不能用。</b>
+  a6 上两组都能交作业，白线稿上一张都不能用——<b>参考图决定的是可用性，不是谁赢。</b>
+</div>
+
+<figure style="margin-top:24px">
+  <img src="res_main.jpg" alt="主表对照">
+  <figcaption>主表（a6）：每行左起为原图 / A 组（AdaIN）/ B 组（SD+ControlNet）。10 行，512×512。</figcaption>
+</figure>
+
+<h2><span class="num">02</span>两条路线是互补的偏科</h2>
+<p class="sub">"可用"在这两条线上不是同一个意思，所以不能合成一个分数。</p>
+
+<div class="grid g2">
+  <div class="card">
+    <div style="font-weight:640;font-size:17px;color:var(--a);margin-bottom:8px">A 组 · 准，但难看</div>
+    <table>
+      <tr><td style="color:var(--muted)">保真</td><td class="n"><b>10/10</b> 主体、姿态、朝向全对</td></tr>
+      <tr><td style="color:var(--muted)">质感</td><td class="n">1/10 发灰、低饱和、像褪色照片</td></tr>
+      <tr><td style="color:var(--muted)">适合</td><td>换画风的照片（要认得出原图）</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <div style="font-weight:640;font-size:17px;color:var(--b);margin-bottom:8px">B 组 · 好看，但不准</div>
+    <table>
+      <tr><td style="color:var(--muted)">保真</td><td class="n">5/10 人变背影、羊变剪影、猫变色块</td></tr>
+      <tr><td style="color:var(--muted)">质感</td><td class="n"><b>8/10</b> 色块明确、插画感强</td></tr>
+      <tr><td style="color:var(--muted)">适合</td><td>生成插画素材（内容可以改）</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="note" style="margin-top:14px">
+  <b>一处必须限定的说法</b>：A 组的结构保真领先（d = 0.92）<b>来自方法本身的保守性</b>——
+  它只迁移色彩统计、不改几何结构；B 组的结构损失是重绘的代价。
+  结构保真是<b>必要条件（不能把大象画成猫）</b>，不是充分条件（好看）。
+  如果拿它当质量指标，"输出等于原图"的恒等变换会拿满分。
+</div>
+
+<h2><span class="num">03</span>三个指标，三种偏袒</h2>
+<p class="sub">每个指标都能单独给出一个预设结论，所以三个一起报，并标明各自偏向谁。</p>
+
+<table>
+  <thead><tr><th style="width:150px">指标</th><th>它度量什么</th><th style="width:230px">偏袒方向 / 失效条件</th></tr></thead>
+  <tbody>
+    <tr><td><b>边缘 IoU</b></td><td>边缘像素的重合度</td>
+      <td class="neg">偏输出锐利的一方。A 发灰、边缘密度只 4.06%，机械性偏低</td></tr>
+    <tr><td><b>Gram 距离</b></td><td>与参考图的统计量距离</td>
+      <td class="neg">A 的方法就是对齐 Gram，等于用自家尺子量自家孩子</td></tr>
+    <tr><td><b>梯度相关</b></td><td>与对比度无关的结构相似度</td>
+      <td>较可靠，但它同样偏爱"没怎么改结构"的保守方法</td></tr>
+  </tbody>
+</table>
+
+<div class="quote">
+  <b>最锋利的一条：Gram 对双峰色彩分布失效。</b>
+  把金黄与深蓝平均成中间色后，统计量距离反而不算远（A 0.619 vs B 0.639，只差 3%），
+  但人眼看到的是"灰暗照片"和"金黄漫画"两个完全不同的东西。
+  <b>指标在特定分布上会给出反向信号。</b>
+</div>
+
+<figure style="margin-top:20px">
+  <img src="res_comic.jpg" alt="副表">
+  <figcaption>副表（image_011 双色漫画）：A 组（中）风格完全没出来，B 组（右）抓到了配色但改了内容。</figcaption>
+</figure>
+
+<h2><span class="num">04</span>给指标补两个参照系</h2>
+<p class="sub">相对误差 0.506 是"贴得住"还是"什么也没做"？必须有"什么也不做"的锚点。</p>
+
+<table>
+  <thead><tr><th>组</th><th class="n">原图 baseline</th><th class="n">A 组</th><th class="n">B 组</th><th class="n">A 降幅</th><th class="n">B 降幅</th></tr></thead>
+  <tbody>
+    <tr><td>主表 a6</td><td class="n">0.850</td><td class="n"><b>0.506</b></td><td class="n">0.897</td>
+      <td class="n pos">+40.5%</td><td class="n neg">−5.5%</td></tr>
+    <tr><td>a6 + LoRA300</td><td class="n">0.850</td><td class="n">0.506</td><td class="n">2.132</td>
+      <td class="n pos">+40.5%</td><td class="n neg">−150.7%</td></tr>
+    <tr><td>副表 image_011</td><td class="n">0.716</td><td class="n">0.619</td><td class="n">0.639</td>
+      <td class="n pos">+13.6%</td><td class="n pos">+10.8%</td></tr>
+    <tr><td>失败案例 image_006</td><td class="n">1.447</td><td class="n">0.556</td><td class="n">1.570</td>
+      <td class="n pos">+61.6%</td><td class="n neg">−8.5%</td></tr>
+  </tbody>
+</table>
+
+<div class="note" style="margin-top:14px">
+  <b>B 组在主表和失败案例上的降幅是负的。</b>它的"风格化"没有让统计量更接近参考图，反而更远——
+  这说明那股插画感并非来自贴合参考图的 Gram，而是底座先验驱动的一次重绘。
+  这正好解释了"看起来像插画，却不像那张插画"。
+</div>
+
+<figure style="margin-top:24px">
+  <img src="abl.png" alt="步数消融" style="max-width:760px;margin:0 auto">
+  <figcaption>步数消融（固定验证集 10 张）：3k→30k 持续改善，30k→40k 只有 0.4%。
+    真实曲线是"指数衰减 + 硬平台"，平台约在 30,000 步。</figcaption>
+</figure>
+
+<h2><span class="num">05</span>一个附带发现：小数据集上，caption 决定学到什么</h2>
+<p class="sub">21 张图训风格 LoRA，caption 只写风格不写内容 → 模型把"夜空+月亮"当成风格的一部分。</p>
+
+<figure>
+  <img src="caption_exp.jpg" alt="caption 实验">
+  <figcaption>左起：原图 / 无 LoRA / 旧版（仅风格）/ 新版（风格+内容描述）/ 新版 + negative 抑制。</figcaption>
+</figure>
+
+<div class="note" style="margin-top:16px">
+  <b>结果和假设相反</b>：给每张图补上内容描述后，月亮不但没消失，反而更大更亮。
+  原因是我在有月亮的 4 张图上明确写了 <code>crescent moon</code>——
+  这等于告诉模型"a6style 经常和 moon 一起出现"，<b>强化了共现</b>。
+  真正有效的是推理时加 <code>negative: moon, night sky, purple</code>，一行字，光团立即消失。
+  <br><br>
+  <b>结论要按实测写</b>：构图泄漏的根因是"该元素在风格集内的高频共现"（19%），
+  不是单纯"caption 没写内容"。最直接的压制在推理侧，最彻底的治理在数据层。
+</div>
+
+<h2><span class="num">06</span>B 组换了一条路：img2img</h2>
+<p class="sub">ControlNet 只给稀疏的 Canny 轮廓，SD 要在轮廓之间"猜"内容；img2img 直接把原图当底稿。</p>
+
+<figure>
+  <img src="res_i2i.jpg" alt="img2img 对比">
+  <figcaption>10 组对比：原图 / ControlNet / img2img（denoise 0.45）/ A 组。</figcaption>
+</figure>
+
+<div class="grid g2" style="margin-top:16px">
+  <div class="card">
+    <div style="font-weight:640;font-size:17px;color:var(--b);margin-bottom:8px">内容终于保住了</div>
+    <p style="color:var(--muted);font-size:13.5px;margin:0">
+      ControlNet 把人脸画成色块、猫换了花色、人从正面变背影；img2img <b>10/10</b> 保住了主体、
+      姿态、朝向、猫的花色、餐盒的格数、STOP 牌的八边形。denoise 0.45 是平衡点，0.5 开始崩。
+    </p>
+  </div>
+  <div class="card c-w">
+    <div style="font-weight:640;font-size:17px;color:var(--warn);margin-bottom:8px">但三个指标全线更差</div>
+    <p style="color:var(--muted);font-size:13.5px;margin:0">
+      IoU 0.152 vs 0.202、梯度 0.411 vs 0.448、Gram 1.175 vs 0.897。
+      原因：指标量的是<b>边缘分布的相似度</b>——ControlNet 内容错了但色块边界碰巧重合，
+      img2img 画对了人却把皮肤抹成均匀色块、边缘变少。
+    </p>
+  </div>
+</div>
+
+<div class="quote" style="margin-top:16px">
+  <b>这是"指标不能替代人眼"的第四个证据，也是最严重的一个</b>：前三个只是"偏向某一方"，
+  这一条是<b>指标在内容正确性上给出完全相反的判断</b>。所以这一条不下结论，交给
+  <a href="/blind.html">盲评</a>裁决。
+</div>
+
+<h2><span class="num">07</span>盲评：指标把排序打反了</h2>
+<p class="sub">2 名评分者 × 10 组，匿名版本随机排列，评分者不知道哪个是自己训的模型。</p>
+
+<table>
+  <thead><tr><th>方法</th><th class="n">保真均分</th><th class="n">好看均分</th>
+    <th class="n">被判"最像原图"</th><th class="n">被判"最好看"</th></tr></thead>
+  <tbody>
+    <tr><td>A 组 AdaIN（α 0.5 + 拉伸）</td><td class="n">3.90</td><td class="n">3.85</td>
+      <td class="n">7 / 20</td><td class="n">5 / 20</td></tr>
+    <tr><td>B 组 ControlNet canny</td><td class="n">3.45</td><td class="n"><b>4.10</b></td>
+      <td class="n"><b>2 / 20</b></td><td class="n"><b>10 / 20</b></td></tr>
+    <tr><td>B 组 img2img（denoise 0.45）</td><td class="n"><b>3.95</b></td><td class="n">3.75</td>
+      <td class="n"><b>11 / 20</b></td><td class="n">5 / 20</td></tr>
+  </tbody>
+</table>
+
+<div class="note" style="margin-top:14px">
+  <b>票数比均分更干净</b>：ControlNet 最好看 <b>10/20</b>（占一半），最像原图只有 <b>2/20</b>；
+  img2img 最像原图 <b>11/20</b>，最好看只有 5/20。
+  同一个方法在两个维度上一个正数一个倒数——<b>没有任何一个方法是两头都占</b>。
+</div>
+
+<div class="quote" style="margin-top:18px">
+  <b>三个指标把 ControlNet 排第一、img2img 排最后；人把 img2img 排第一、ControlNet 排最后。</b>
+  第一名和最后一名正好互换。前面四条证据还只是"偏向某一方"，<b>这一条是排序整体反转</b>。
+</div>
+
+<div class="note" style="margin-top:14px">
+  <b>统计上的诚实边界</b>：ControlNet 保真比另两者均值低 0.47（10 组里 6 组更低、3 组持平、1 组更高），
+  符号检验 n = 7、p = 0.125，<b>未达显著</b>。2 人 × 10 组只够说明方向。
+  另外 <code>img2img 3.95 vs A 3.90</code> 差 0.05，远小于标准差 0.77–1.20，
+  <b>不能宣称 img2img 比 A 更准</b>，只能说它们都没有像 ControlNet 那样改写内容。
+</div>
+
+<h2><span class="num">08</span>两条路线的成本</h2>
+<table>
+  <thead><tr><th></th><th class="n">A 组（AdaIN）</th><th class="n">B 组（SD + LoRA）</th></tr></thead>
+  <tbody>
+    <tr><td>训练方式</td><td class="n">从零训练一个解码器</td><td class="n">微调底座 0.185% 的参数</td></tr>
+    <tr><td>可训练参数</td><td class="n">2,140,547</td><td class="n">1,594,368</td></tr>
+    <tr><td>训练数据</td><td class="n">5,000 内容图 + 263 风格图</td><td class="n">21 张风格图</td></tr>
+    <tr><td>训练开销</td><td class="n">40,000 步 / 5.9 小时</td><td class="n">1,200 步 / 43 分钟</td></tr>
+    <tr><td>产物体积</td><td class="n"><b>8.17 MB</b></td><td class="n">2.66 GB + 6.12 MB</td></tr>
+    <tr><td>单张推理</td><td class="n"><b>0.1 秒</b></td><td class="n">约 4 秒</td></tr>
+  </tbody>
+</table>
+
+<div class="quote" style="margin-top:26px">
+  <b>最终结论</b>：没有万能的方法，只有适配的参考图。<br>
+  A 组赢在成本与保真，B 组赢在观感与零训练门槛；
+  结构保真在 n=10 下检不出差异（换了能用的参考图后 A 领先），
+  风格贴合度无法用现有指标公正判定——<b>因为这两个指标各自偏向一方，其中一个在双峰分布上会反向，还有一个（IoU）在 img2img 上给出了与内容正确性完全相反的判断。</b>
+</div>
+
+<footer>
+  数据与脚本：<code>runs/</code>、<code>tools/</code>、<code>src/</code> ·
+  完整报告见 <code>报告.md</code>（1023 行，0 个待填项） ·
+  训练日志与判据见 <code>运行记录.md</code>
+</footer>
+
+</div>
+</body>
+</html>
