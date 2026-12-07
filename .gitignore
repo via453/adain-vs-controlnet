@@ -54,6 +54,10 @@ runs/web.log
 runs/*.log
 !runs/progress/
 
+# ---- 交付/答辩材料（不进公开仓库）----
+答辩PPT/
+答辩提纲.md
+
 # ---- 打包产物 ----
 *.zip
 结课材料_*.zip
